@@ -208,6 +208,7 @@ Every setting is an environment variable prefixed `SANDBOX_` (see `.env.example`
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `SANDBOX_DATABASE_URL` | `sqlite:///./sandbox.db` | any SQLAlchemy URL; compose uses PostgreSQL |
+| `SANDBOX_DB_POOL_SIZE` / `SANDBOX_DB_MAX_OVERFLOW` / `SANDBOX_DB_POOL_TIMEOUT_SECONDS` | `40` / `20` / `5` | connection pool; sized to the 40 request threads so overload fails fast instead of hanging |
 | `SANDBOX_ADMIN_API_KEY` | `admin-dev-key-change-me` | `X-Admin-Key` |
 | `SANDBOX_SEED_DEMO_DATA` | `false` | seed the demo merchant on startup |
 | `SANDBOX_WEBHOOK_RETRY_SCHEDULE` | `1,5,30` | seconds between retries; attempts = entries + 1 |

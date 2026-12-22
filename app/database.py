@@ -4,21 +4,27 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.config import get_settings
+from app.config import Settings, get_settings
 
 
 class Base(DeclarativeBase):
     pass
 
 
-def build_engine(url: str):
+def build_engine(url: str, settings: Settings | None = None):
+    settings = settings or get_settings()
+    pool = {
+        "pool_size": settings.db_pool_size,
+        "max_overflow": settings.db_max_overflow,
+        "pool_timeout": settings.db_pool_timeout_seconds,
+    }
     if url.startswith("sqlite"):
         connect_args = {"check_same_thread": False}
         if url in ("sqlite://", "sqlite:///:memory:") or ":memory:" in url:
             # One shared in-memory database for every connection (tests).
             return create_engine(url, connect_args=connect_args, poolclass=StaticPool)
-        return create_engine(url, connect_args=connect_args)
-    return create_engine(url, pool_pre_ping=True)
+        return create_engine(url, connect_args=connect_args, **pool)
+    return create_engine(url, pool_pre_ping=True, **pool)
 
 
 engine = build_engine(get_settings().database_url)

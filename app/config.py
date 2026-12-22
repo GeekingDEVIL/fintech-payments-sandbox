@@ -27,6 +27,13 @@ class Settings(BaseSettings):
     rate_limit_per_minute: int = 600
     scenario_timeout_seconds: float = 10.0
 
+    # Connection pool for file/server databases. Under load the pool must be at least as deep as the request
+    # thread pool (Starlette runs sync handlers on 40 threads), and waiting for a free connection must fail
+    # fast: a 30 s wait turns an overloaded service into a hung one.
+    db_pool_size: int = 40
+    db_max_overflow: int = 20
+    db_pool_timeout_seconds: float = 5.0
+
     @property
     def retry_delays(self) -> list[float]:
         return [float(x) for x in self.webhook_retry_schedule.split(",") if x.strip()]

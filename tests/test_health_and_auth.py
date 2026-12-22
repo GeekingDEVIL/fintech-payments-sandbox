@@ -67,3 +67,17 @@ def test_validation_errors_use_the_error_envelope(client: TestClient) -> None:
     assert body["code"] == "validation_error"
     fields = {d["field"] for d in body["details"]}
     assert {"name", "email"} <= fields
+
+
+def test_engine_pool_is_sized_from_settings():
+    from sqlalchemy.pool import QueuePool
+
+    from app.config import Settings
+    from app.database import build_engine
+
+    settings = Settings(db_pool_size=7, db_max_overflow=3, db_pool_timeout_seconds=1.5)
+    engine = build_engine("sqlite:////tmp/pool-size-check.db", settings)
+    assert isinstance(engine.pool, QueuePool)
+    assert engine.pool.size() == 7
+    assert engine.pool._max_overflow == 3
+    assert engine.pool._timeout == 1.5
