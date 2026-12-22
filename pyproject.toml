@@ -1,0 +1,67 @@
+[project]
+name = "fintech-payments-sandbox"
+version = "1.0.0"
+description = "A realistic, self-contained payments platform (wallets, deposits, payouts, signed webhooks, idempotency) built as a system under test for QA automation."
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+dependencies = [
+  "fastapi>=0.115,<1",
+  "uvicorn[standard]>=0.32",
+  "sqlalchemy>=2.0,<3",
+  "pydantic[email]>=2.9,<3",
+  "pydantic-settings>=2.6,<3",
+  "httpx>=0.27",
+  "psycopg[binary]>=3.2",
+  "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.3",
+  "pytest-cov>=6.0",
+  "respx>=0.21",
+  "ruff>=0.8",
+  "mypy>=1.13",
+  "types-requests",
+]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["app*", "tools*"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "N", "W", "SIM"]
+
+# B008: FastAPI dependency injection relies on calls in defaults (Depends/Query/Header).
+# N818: error classes are named after HTTP semantics, not suffixed Error.
+ignore = ["B008", "N818"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.coverage.run]
+source = ["app"]
+omit = ["app/seed.py"]
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+check_untyped_defs = true
+warn_unused_ignores = true
