@@ -8,7 +8,15 @@ from app.errors import NotFound
 from app.ids import new_id, new_webhook_secret
 from app.models import Merchant, WebhookDelivery, WebhookEndpoint, WebhookEvent
 from app.routers.common import Pagination, envelope, merchant_dependencies, page
-from app.schemas import WebhookCreate, WebhookDeliveryOut, WebhookEventOut, WebhookOut, WebhookWithSecret
+from app.schemas import (
+    Envelope,
+    Page,
+    WebhookCreate,
+    WebhookDeliveryOut,
+    WebhookEventOut,
+    WebhookOut,
+    WebhookWithSecret,
+)
 from app.services import webhooks
 
 router = APIRouter(prefix="/v1", tags=["webhooks"], dependencies=merchant_dependencies)
@@ -21,6 +29,7 @@ def event_types() -> dict:
 
 @router.post(
     "/webhooks",
+    response_model=Envelope[WebhookWithSecret],
     status_code=status.HTTP_201_CREATED,
     summary="Register a webhook endpoint (secret shown once)",
 )
@@ -46,7 +55,7 @@ def create_webhook(
     return envelope(WebhookWithSecret, endpoint)
 
 
-@router.get("/webhooks", summary="List webhook endpoints")
+@router.get("/webhooks", response_model=Page[WebhookOut], summary="List webhook endpoints")
 def list_webhooks(
     pagination: Pagination = Depends(),
     merchant: Merchant = Depends(get_current_merchant),
@@ -60,7 +69,7 @@ def list_webhooks(
     return page(WebhookOut, items, total, pagination)
 
 
-@router.get("/webhooks/{endpoint_id}", summary="Get a webhook endpoint")
+@router.get("/webhooks/{endpoint_id}", response_model=Envelope[WebhookOut], summary="Get a webhook endpoint")
 def get_webhook(
     endpoint_id: str, merchant: Merchant = Depends(get_current_merchant), db: Session = Depends(get_db)
 ) -> dict:
@@ -79,7 +88,10 @@ def delete_webhook(
 
 
 @router.post(
-    "/webhooks/{endpoint_id}/test", status_code=status.HTTP_202_ACCEPTED, summary="Send a webhook.test event"
+    "/webhooks/{endpoint_id}/test",
+    response_model=Envelope[WebhookEventOut],
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Send a webhook.test event",
 )
 def test_webhook(
     endpoint_id: str,
@@ -98,7 +110,11 @@ def test_webhook(
     return envelope(WebhookEventOut, event)
 
 
-@router.get("/webhooks/{endpoint_id}/deliveries", summary="Delivery attempts for an endpoint")
+@router.get(
+    "/webhooks/{endpoint_id}/deliveries",
+    response_model=Page[WebhookDeliveryOut],
+    summary="Delivery attempts for an endpoint",
+)
 def list_deliveries(
     endpoint_id: str,
     pagination: Pagination = Depends(),
@@ -114,7 +130,9 @@ def list_deliveries(
     return page(WebhookDeliveryOut, items, total, pagination)
 
 
-@router.get("/webhook-events", summary="Events emitted for this merchant")
+@router.get(
+    "/webhook-events", response_model=Page[WebhookEventOut], summary="Events emitted for this merchant"
+)
 def list_events(
     pagination: Pagination = Depends(),
     merchant: Merchant = Depends(get_current_merchant),
@@ -130,6 +148,7 @@ def list_events(
 
 @router.post(
     "/webhook-deliveries/{delivery_id}/retry",
+    response_model=Envelope[WebhookDeliveryOut],
     status_code=status.HTTP_202_ACCEPTED,
     summary="Retry a delivery now",
 )

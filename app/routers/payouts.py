@@ -7,13 +7,18 @@ from app.database import get_db
 from app.idempotency import IdempotencyGuard
 from app.models import Merchant, Payout
 from app.routers.common import Pagination, envelope, merchant_dependencies, page
-from app.schemas import PayoutCreate, PayoutOut
+from app.schemas import Envelope, Page, PayoutCreate, PayoutOut
 from app.services import payouts, webhooks
 
 router = APIRouter(prefix="/v1/payouts", tags=["payouts"], dependencies=merchant_dependencies)
 
 
-@router.post("", status_code=status.HTTP_201_CREATED, summary="Create a payout (Idempotency-Key required)")
+@router.post(
+    "",
+    response_model=Envelope[PayoutOut],
+    status_code=status.HTTP_201_CREATED,
+    summary="Create a payout (Idempotency-Key required)",
+)
 def create_payout(
     payload: PayoutCreate,
     request: Request,
@@ -31,7 +36,7 @@ def create_payout(
     return body
 
 
-@router.get("", summary="List payouts")
+@router.get("", response_model=Page[PayoutOut], summary="List payouts")
 def list_payouts(
     pagination: Pagination = Depends(),
     status_filter: str | None = Query(default=None, alias="status"),
@@ -51,14 +56,18 @@ def list_payouts(
     return page(PayoutOut, items, total, pagination)
 
 
-@router.get("/{payout_id}", summary="Get a payout")
+@router.get("/{payout_id}", response_model=Envelope[PayoutOut], summary="Get a payout")
 def get_payout(
     payout_id: str, merchant: Merchant = Depends(get_current_merchant), db: Session = Depends(get_db)
 ) -> dict:
     return envelope(PayoutOut, payouts.get_payout(db, merchant, payout_id))
 
 
-@router.post("/{payout_id}/cancel", summary="Cancel a payout that is still processing")
+@router.post(
+    "/{payout_id}/cancel",
+    response_model=Envelope[PayoutOut],
+    summary="Cancel a payout that is still processing",
+)
 def cancel_payout(
     payout_id: str,
     background: BackgroundTasks,

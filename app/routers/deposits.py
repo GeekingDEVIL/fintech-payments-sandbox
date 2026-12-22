@@ -7,13 +7,18 @@ from app.database import get_db
 from app.idempotency import IdempotencyGuard
 from app.models import Deposit, Merchant
 from app.routers.common import Pagination, envelope, merchant_dependencies, page
-from app.schemas import DepositCreate, DepositOut
+from app.schemas import DepositCreate, DepositOut, Envelope, Page
 from app.services import deposits, webhooks
 
 router = APIRouter(prefix="/v1/deposits", tags=["deposits"], dependencies=merchant_dependencies)
 
 
-@router.post("", status_code=status.HTTP_201_CREATED, summary="Create a deposit intent (returns an address)")
+@router.post(
+    "",
+    response_model=Envelope[DepositOut],
+    status_code=status.HTTP_201_CREATED,
+    summary="Create a deposit intent (returns an address)",
+)
 def create_deposit(
     payload: DepositCreate,
     request: Request,
@@ -31,7 +36,7 @@ def create_deposit(
     return body
 
 
-@router.get("", summary="List deposits")
+@router.get("", response_model=Page[DepositOut], summary="List deposits")
 def list_deposits(
     pagination: Pagination = Depends(),
     status_filter: str | None = Query(default=None, alias="status"),
@@ -51,7 +56,7 @@ def list_deposits(
     return page(DepositOut, items, total, pagination)
 
 
-@router.get("/{deposit_id}", summary="Get a deposit")
+@router.get("/{deposit_id}", response_model=Envelope[DepositOut], summary="Get a deposit")
 def get_deposit(
     deposit_id: str, merchant: Merchant = Depends(get_current_merchant), db: Session = Depends(get_db)
 ) -> dict:

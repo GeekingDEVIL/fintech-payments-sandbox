@@ -8,13 +8,17 @@ from app.auth import get_current_merchant
 from app.database import get_db
 from app.models import Merchant
 from app.routers.common import envelope, merchant_dependencies
-from app.schemas import DepositConfirm, DepositOut, FailRequest, PayoutComplete, PayoutOut
+from app.schemas import DepositConfirm, DepositOut, Envelope, FailRequest, PayoutComplete, PayoutOut
 from app.services import deposits, payouts, webhooks
 
 router = APIRouter(prefix="/v1/simulate", tags=["simulate"], dependencies=merchant_dependencies)
 
 
-@router.post("/deposits/{deposit_id}/confirm", summary="Simulate on-chain / bank confirmation of a deposit")
+@router.post(
+    "/deposits/{deposit_id}/confirm",
+    response_model=Envelope[DepositOut],
+    summary="Simulate on-chain / bank confirmation of a deposit",
+)
 def confirm_deposit(
     deposit_id: str,
     background: BackgroundTasks,
@@ -31,7 +35,9 @@ def confirm_deposit(
     return body
 
 
-@router.post("/deposits/{deposit_id}/fail", summary="Simulate a failed deposit")
+@router.post(
+    "/deposits/{deposit_id}/fail", response_model=Envelope[DepositOut], summary="Simulate a failed deposit"
+)
 def fail_deposit(
     deposit_id: str,
     background: BackgroundTasks,
@@ -46,7 +52,11 @@ def fail_deposit(
     return body
 
 
-@router.post("/payouts/{payout_id}/complete", summary="Simulate settlement of a payout")
+@router.post(
+    "/payouts/{payout_id}/complete",
+    response_model=Envelope[PayoutOut],
+    summary="Simulate settlement of a payout",
+)
 def complete_payout(
     payout_id: str,
     background: BackgroundTasks,
@@ -63,7 +73,11 @@ def complete_payout(
     return body
 
 
-@router.post("/payouts/{payout_id}/fail", summary="Simulate a failed payout (funds are returned)")
+@router.post(
+    "/payouts/{payout_id}/fail",
+    response_model=Envelope[PayoutOut],
+    summary="Simulate a failed payout (funds are returned)",
+)
 def fail_payout(
     payout_id: str,
     background: BackgroundTasks,

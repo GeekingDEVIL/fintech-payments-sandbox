@@ -8,13 +8,16 @@ from app.errors import Conflict, NotFound
 from app.ids import new_api_key, new_id
 from app.models import Merchant
 from app.routers.common import Pagination, envelope, page
-from app.schemas import MerchantCreate, MerchantOut, MerchantWithKey
+from app.schemas import Envelope, MerchantCreate, MerchantOut, MerchantWithKey, Page
 
 router = APIRouter(prefix="/v1/admin", tags=["admin"], dependencies=[Depends(require_admin)])
 
 
 @router.post(
-    "/merchants", status_code=status.HTTP_201_CREATED, summary="Create a merchant and issue its API key"
+    "/merchants",
+    response_model=Envelope[MerchantWithKey],
+    status_code=status.HTTP_201_CREATED,
+    summary="Create a merchant and issue its API key",
 )
 def create_merchant(payload: MerchantCreate, db: Session = Depends(get_db)) -> dict:
     if db.scalar(select(Merchant).where(Merchant.email == payload.email)):
@@ -29,7 +32,7 @@ def create_merchant(payload: MerchantCreate, db: Session = Depends(get_db)) -> d
     return envelope(MerchantWithKey, {**merchant.__dict__, "api_key": api_key})
 
 
-@router.get("/merchants", summary="List merchants")
+@router.get("/merchants", response_model=Page[MerchantOut], summary="List merchants")
 def list_merchants(pagination: Pagination = Depends(), db: Session = Depends(get_db)) -> dict:
     total = db.scalar(select(func.count()).select_from(Merchant)) or 0
     items = db.scalars(
@@ -41,7 +44,11 @@ def list_merchants(pagination: Pagination = Depends(), db: Session = Depends(get
     return page(MerchantOut, items, total, pagination)
 
 
-@router.post("/merchants/{merchant_id}/rotate-key", summary="Rotate a merchant API key")
+@router.post(
+    "/merchants/{merchant_id}/rotate-key",
+    response_model=Envelope[MerchantWithKey],
+    summary="Rotate a merchant API key",
+)
 def rotate_key(merchant_id: str, db: Session = Depends(get_db)) -> dict:
     merchant = db.get(Merchant, merchant_id)
     if merchant is None:

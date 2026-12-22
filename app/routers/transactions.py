@@ -12,7 +12,7 @@ from app.auth import get_current_merchant
 from app.database import get_db
 from app.models import LedgerEntry, Merchant
 from app.routers.common import Pagination, merchant_dependencies, page
-from app.schemas import LedgerEntryOut
+from app.schemas import LedgerEntryOut, Page
 
 router = APIRouter(prefix="/v1", tags=["transactions"], dependencies=merchant_dependencies)
 
@@ -32,7 +32,9 @@ def _query(
     return stmt
 
 
-@router.get("/transactions", summary="Ledger entries (every balance change)")
+@router.get(
+    "/transactions", response_model=Page[LedgerEntryOut], summary="Ledger entries (every balance change)"
+)
 def list_transactions(
     pagination: Pagination = Depends(),
     wallet_id: str | None = None,

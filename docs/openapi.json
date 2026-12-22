@@ -93,9 +93,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Create Merchant V1 Admin Merchants Post"
+                  "$ref": "#/components/schemas/Envelope_MerchantWithKey_"
                 }
               }
             }
@@ -165,9 +163,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response List Merchants V1 Admin Merchants Get"
+                  "$ref": "#/components/schemas/Page_MerchantOut_"
                 }
               }
             }
@@ -225,9 +221,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Rotate Key V1 Admin Merchants  Merchant Id  Rotate Key Post"
+                  "$ref": "#/components/schemas/Envelope_MerchantWithKey_"
                 }
               }
             }
@@ -293,9 +287,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Me V1 Me Get"
+                  "$ref": "#/components/schemas/Envelope_MerchantOut_"
                 }
               }
             }
@@ -370,9 +362,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Create Wallet V1 Wallets Post"
+                  "$ref": "#/components/schemas/Envelope_WalletOut_"
                 }
               }
             }
@@ -458,9 +448,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response List Wallets V1 Wallets Get"
+                  "$ref": "#/components/schemas/Page_WalletOut_"
                 }
               }
             }
@@ -534,9 +522,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Get Wallet V1 Wallets  Wallet Id  Get"
+                  "$ref": "#/components/schemas/Envelope_WalletOut_"
                 }
               }
             }
@@ -610,7 +596,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_DepositOut_"
+                }
               }
             }
           },
@@ -727,9 +715,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response List Deposits V1 Deposits Get"
+                  "$ref": "#/components/schemas/Page_DepositOut_"
                 }
               }
             }
@@ -803,9 +789,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Get Deposit V1 Deposits  Deposit Id  Get"
+                  "$ref": "#/components/schemas/Envelope_DepositOut_"
                 }
               }
             }
@@ -879,7 +863,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_PayoutOut_"
+                }
               }
             }
           },
@@ -996,9 +982,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response List Payouts V1 Payouts Get"
+                  "$ref": "#/components/schemas/Page_PayoutOut_"
                 }
               }
             }
@@ -1072,9 +1056,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Get Payout V1 Payouts  Payout Id  Get"
+                  "$ref": "#/components/schemas/Envelope_PayoutOut_"
                 }
               }
             }
@@ -1148,9 +1130,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Cancel Payout V1 Payouts  Payout Id  Cancel Post"
+                  "$ref": "#/components/schemas/Envelope_PayoutOut_"
                 }
               }
             }
@@ -1304,9 +1284,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response List Transactions V1 Transactions Get"
+                  "$ref": "#/components/schemas/Page_LedgerEntryOut_"
                 }
               }
             }
@@ -1561,9 +1539,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Create Webhook V1 Webhooks Post"
+                  "$ref": "#/components/schemas/Envelope_WebhookWithSecret_"
                 }
               }
             }
@@ -1649,9 +1625,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response List Webhooks V1 Webhooks Get"
+                  "$ref": "#/components/schemas/Page_WebhookOut_"
                 }
               }
             }
@@ -1725,9 +1699,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Get Webhook V1 Webhooks  Endpoint Id  Get"
+                  "$ref": "#/components/schemas/Envelope_WebhookOut_"
                 }
               }
             }
@@ -1866,9 +1838,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Test Webhook V1 Webhooks  Endpoint Id  Test Post"
+                  "$ref": "#/components/schemas/Envelope_WebhookEventOut_"
                 }
               }
             }
@@ -1965,9 +1935,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response List Deliveries V1 Webhooks  Endpoint Id  Deliveries Get"
+                  "$ref": "#/components/schemas/Page_WebhookDeliveryOut_"
                 }
               }
             }
@@ -2055,9 +2023,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response List Events V1 Webhook Events Get"
+                  "$ref": "#/components/schemas/Page_WebhookEventOut_"
                 }
               }
             }
@@ -2131,9 +2097,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Retry Delivery V1 Webhook Deliveries  Delivery Id  Retry Post"
+                  "$ref": "#/components/schemas/Envelope_WebhookDeliveryOut_"
                 }
               }
             }
@@ -2224,9 +2188,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Confirm Deposit V1 Simulate Deposits  Deposit Id  Confirm Post"
+                  "$ref": "#/components/schemas/Envelope_DepositOut_"
                 }
               }
             }
@@ -2317,9 +2279,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Fail Deposit V1 Simulate Deposits  Deposit Id  Fail Post"
+                  "$ref": "#/components/schemas/Envelope_DepositOut_"
                 }
               }
             }
@@ -2410,9 +2370,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Complete Payout V1 Simulate Payouts  Payout Id  Complete Post"
+                  "$ref": "#/components/schemas/Envelope_PayoutOut_"
                 }
               }
             }
@@ -2503,9 +2461,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Fail Payout V1 Simulate Payouts  Payout Id  Fail Post"
+                  "$ref": "#/components/schemas/Envelope_PayoutOut_"
                 }
               }
             }
@@ -2683,6 +2639,155 @@
         ],
         "title": "DepositCreate"
       },
+      "DepositOut": {
+        "properties": {
+          "id": {
+            "title": "Id"
+          },
+          "wallet_id": {
+            "title": "Wallet Id"
+          },
+          "amount": {
+            "title": "Amount"
+          },
+          "currency": {
+            "title": "Currency"
+          },
+          "status": {
+            "title": "Status"
+          },
+          "address": {
+            "title": "Address"
+          },
+          "tx_hash": {
+            "title": "Tx Hash"
+          },
+          "confirmations": {
+            "title": "Confirmations"
+          },
+          "reference": {
+            "title": "Reference"
+          },
+          "failure_reason": {
+            "title": "Failure Reason"
+          },
+          "metadata": {
+            "title": "Metadata"
+          },
+          "created_at": {
+            "title": "Created At"
+          },
+          "confirmed_at": {
+            "title": "Confirmed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "wallet_id",
+          "amount",
+          "currency",
+          "status",
+          "address",
+          "tx_hash",
+          "confirmations",
+          "reference",
+          "failure_reason",
+          "created_at",
+          "confirmed_at"
+        ],
+        "title": "DepositOut"
+      },
+      "Envelope_DepositOut_": {
+        "properties": {
+          "data": {}
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[DepositOut]"
+      },
+      "Envelope_MerchantOut_": {
+        "properties": {
+          "data": {}
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[MerchantOut]"
+      },
+      "Envelope_MerchantWithKey_": {
+        "properties": {
+          "data": {}
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[MerchantWithKey]"
+      },
+      "Envelope_PayoutOut_": {
+        "properties": {
+          "data": {}
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[PayoutOut]"
+      },
+      "Envelope_WalletOut_": {
+        "properties": {
+          "data": {}
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[WalletOut]"
+      },
+      "Envelope_WebhookDeliveryOut_": {
+        "properties": {
+          "data": {}
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[WebhookDeliveryOut]"
+      },
+      "Envelope_WebhookEventOut_": {
+        "properties": {
+          "data": {}
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[WebhookEventOut]"
+      },
+      "Envelope_WebhookOut_": {
+        "properties": {
+          "data": {}
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[WebhookOut]"
+      },
+      "Envelope_WebhookWithSecret_": {
+        "properties": {
+          "data": {}
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[WebhookWithSecret]"
+      },
       "FailRequest": {
         "properties": {
           "reason": {
@@ -2708,6 +2813,54 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "LedgerEntryOut": {
+        "properties": {
+          "id": {
+            "title": "Id"
+          },
+          "wallet_id": {
+            "title": "Wallet Id"
+          },
+          "type": {
+            "title": "Type"
+          },
+          "amount": {
+            "title": "Amount"
+          },
+          "balance_after": {
+            "title": "Balance After"
+          },
+          "currency": {
+            "title": "Currency"
+          },
+          "reference_type": {
+            "title": "Reference Type"
+          },
+          "reference_id": {
+            "title": "Reference Id"
+          },
+          "description": {
+            "title": "Description"
+          },
+          "created_at": {
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "wallet_id",
+          "type",
+          "amount",
+          "balance_after",
+          "currency",
+          "reference_type",
+          "reference_id",
+          "description",
+          "created_at"
+        ],
+        "title": "LedgerEntryOut"
+      },
       "MerchantCreate": {
         "properties": {
           "name": {
@@ -2728,6 +2881,195 @@
           "email"
         ],
         "title": "MerchantCreate"
+      },
+      "MerchantOut": {
+        "properties": {
+          "id": {
+            "title": "Id"
+          },
+          "name": {
+            "title": "Name"
+          },
+          "email": {
+            "title": "Email"
+          },
+          "created_at": {
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "email",
+          "created_at"
+        ],
+        "title": "MerchantOut"
+      },
+      "MerchantWithKey": {
+        "properties": {
+          "id": {
+            "title": "Id"
+          },
+          "name": {
+            "title": "Name"
+          },
+          "email": {
+            "title": "Email"
+          },
+          "created_at": {
+            "title": "Created At"
+          },
+          "api_key": {
+            "title": "Api Key",
+            "description": "Shown once. Store it securely."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "email",
+          "created_at",
+          "api_key"
+        ],
+        "title": "MerchantWithKey"
+      },
+      "PageMeta": {
+        "properties": {
+          "limit": {
+            "title": "Limit"
+          },
+          "offset": {
+            "title": "Offset"
+          },
+          "total": {
+            "title": "Total"
+          },
+          "has_more": {
+            "title": "Has More"
+          }
+        },
+        "type": "object",
+        "required": [
+          "limit",
+          "offset",
+          "total",
+          "has_more"
+        ],
+        "title": "PageMeta"
+      },
+      "Page_DepositOut_": {
+        "properties": {
+          "data": {
+            "title": "Data"
+          },
+          "meta": {}
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Page[DepositOut]"
+      },
+      "Page_LedgerEntryOut_": {
+        "properties": {
+          "data": {
+            "title": "Data"
+          },
+          "meta": {}
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Page[LedgerEntryOut]"
+      },
+      "Page_MerchantOut_": {
+        "properties": {
+          "data": {
+            "title": "Data"
+          },
+          "meta": {}
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Page[MerchantOut]"
+      },
+      "Page_PayoutOut_": {
+        "properties": {
+          "data": {
+            "title": "Data"
+          },
+          "meta": {}
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Page[PayoutOut]"
+      },
+      "Page_WalletOut_": {
+        "properties": {
+          "data": {
+            "title": "Data"
+          },
+          "meta": {}
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Page[WalletOut]"
+      },
+      "Page_WebhookDeliveryOut_": {
+        "properties": {
+          "data": {
+            "title": "Data"
+          },
+          "meta": {}
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Page[WebhookDeliveryOut]"
+      },
+      "Page_WebhookEventOut_": {
+        "properties": {
+          "data": {
+            "title": "Data"
+          },
+          "meta": {}
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Page[WebhookEventOut]"
+      },
+      "Page_WebhookOut_": {
+        "properties": {
+          "data": {
+            "title": "Data"
+          },
+          "meta": {}
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Page[WebhookOut]"
       },
       "PayoutComplete": {
         "properties": {
@@ -2817,6 +3159,69 @@
         ],
         "title": "PayoutCreate"
       },
+      "PayoutOut": {
+        "properties": {
+          "id": {
+            "title": "Id"
+          },
+          "wallet_id": {
+            "title": "Wallet Id"
+          },
+          "amount": {
+            "title": "Amount"
+          },
+          "fee": {
+            "title": "Fee"
+          },
+          "currency": {
+            "title": "Currency"
+          },
+          "status": {
+            "title": "Status"
+          },
+          "destination_type": {
+            "title": "Destination Type"
+          },
+          "destination": {
+            "title": "Destination"
+          },
+          "reference": {
+            "title": "Reference"
+          },
+          "tx_hash": {
+            "title": "Tx Hash"
+          },
+          "failure_reason": {
+            "title": "Failure Reason"
+          },
+          "metadata": {
+            "title": "Metadata"
+          },
+          "created_at": {
+            "title": "Created At"
+          },
+          "completed_at": {
+            "title": "Completed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "wallet_id",
+          "amount",
+          "fee",
+          "currency",
+          "status",
+          "destination_type",
+          "destination",
+          "reference",
+          "tx_hash",
+          "failure_reason",
+          "created_at",
+          "completed_at"
+        ],
+        "title": "PayoutOut"
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -2870,6 +3275,34 @@
         ],
         "title": "WalletCreate"
       },
+      "WalletOut": {
+        "properties": {
+          "id": {
+            "title": "Id"
+          },
+          "currency": {
+            "title": "Currency"
+          },
+          "available_balance": {
+            "title": "Available Balance"
+          },
+          "pending_balance": {
+            "title": "Pending Balance"
+          },
+          "created_at": {
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "currency",
+          "available_balance",
+          "pending_balance",
+          "created_at"
+        ],
+        "title": "WalletOut"
+      },
       "WebhookCreate": {
         "properties": {
           "url": {
@@ -2907,6 +3340,151 @@
           "url"
         ],
         "title": "WebhookCreate"
+      },
+      "WebhookDeliveryOut": {
+        "properties": {
+          "id": {
+            "title": "Id"
+          },
+          "endpoint_id": {
+            "title": "Endpoint Id"
+          },
+          "event_id": {
+            "title": "Event Id"
+          },
+          "attempt": {
+            "title": "Attempt"
+          },
+          "status": {
+            "title": "Status"
+          },
+          "response_status": {
+            "title": "Response Status"
+          },
+          "response_body": {
+            "title": "Response Body"
+          },
+          "error": {
+            "title": "Error"
+          },
+          "duration_ms": {
+            "title": "Duration Ms"
+          },
+          "created_at": {
+            "title": "Created At"
+          },
+          "delivered_at": {
+            "title": "Delivered At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "endpoint_id",
+          "event_id",
+          "attempt",
+          "status",
+          "response_status",
+          "response_body",
+          "error",
+          "duration_ms",
+          "created_at",
+          "delivered_at"
+        ],
+        "title": "WebhookDeliveryOut"
+      },
+      "WebhookEventOut": {
+        "properties": {
+          "id": {
+            "title": "Id"
+          },
+          "type": {
+            "title": "Type"
+          },
+          "payload": {
+            "title": "Payload"
+          },
+          "created_at": {
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "payload",
+          "created_at"
+        ],
+        "title": "WebhookEventOut"
+      },
+      "WebhookOut": {
+        "properties": {
+          "id": {
+            "title": "Id"
+          },
+          "url": {
+            "title": "Url"
+          },
+          "events": {
+            "title": "Events"
+          },
+          "description": {
+            "title": "Description"
+          },
+          "active": {
+            "title": "Active"
+          },
+          "created_at": {
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "url",
+          "events",
+          "description",
+          "active",
+          "created_at"
+        ],
+        "title": "WebhookOut"
+      },
+      "WebhookWithSecret": {
+        "properties": {
+          "id": {
+            "title": "Id"
+          },
+          "url": {
+            "title": "Url"
+          },
+          "events": {
+            "title": "Events"
+          },
+          "description": {
+            "title": "Description"
+          },
+          "active": {
+            "title": "Active"
+          },
+          "created_at": {
+            "title": "Created At"
+          },
+          "secret": {
+            "title": "Secret",
+            "description": "Shown once. Use it to verify X-Sandbox-Signature."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "url",
+          "events",
+          "description",
+          "active",
+          "created_at",
+          "secret"
+        ],
+        "title": "WebhookWithSecret"
       }
     }
   },
