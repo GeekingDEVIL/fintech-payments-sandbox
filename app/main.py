@@ -1,0 +1,82 @@
+import logging
+import uuid
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import PlainTextResponse
+
+from app import __version__
+from app.config import get_settings
+from app.database import init_db
+from app.errors import register_exception_handlers
+from app.routers import admin, deposits, health, payouts, simulate, transactions, wallets, webhooks
+from app.scenarios import MalformedJsonScenario
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+
+DESCRIPTION = """
+A self-contained **payments platform** built to be tested: merchants, multi-currency wallets, deposits,
+payouts to crypto addresses or IBAN/BIC bank accounts, an immutable ledger, **HMAC-signed webhooks with
+retries**, **idempotency keys**, rate limiting and **fault injection**.
+
+Authenticate with `X-API-Key` (merchant) or `X-Admin-Key` (admin). Every error has the shape
+`{"error": {"code", "message", "details"}}`.
+"""
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    init_db()
+    if get_settings().seed_demo_data:
+        from app.seed import seed
+
+        seed()
+    yield
+
+
+def create_app() -> FastAPI:
+    settings = get_settings()
+    app = FastAPI(
+        title=settings.app_name,
+        version=__version__,
+        description=DESCRIPTION,
+        lifespan=lifespan,
+        openapi_tags=[
+            {"name": "health"},
+            {"name": "admin", "description": "Merchant provisioning (X-Admin-Key)"},
+            {"name": "merchants"},
+            {"name": "wallets"},
+            {"name": "deposits"},
+            {"name": "payouts"},
+            {"name": "transactions", "description": "Ledger and reports"},
+            {"name": "webhooks", "description": "Endpoints, events, deliveries, retries"},
+            {"name": "simulate", "description": "Stand-ins for the outside world (sandbox only)"},
+        ],
+    )
+    app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
+    @app.middleware("http")
+    async def request_context(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        request.state.request_id = request.headers.get("X-Request-Id") or f"req_{uuid.uuid4().hex[:16]}"
+        try:
+            response = await call_next(request)
+        except MalformedJsonScenario:
+            response = PlainTextResponse("{not: valid json", status_code=200, media_type="application/json")
+        response.headers["X-Request-Id"] = request.state.request_id
+        rate = getattr(request.state, "rate_limit", None)
+        if rate:
+            response.headers["X-RateLimit-Limit"] = str(rate[0])
+            response.headers["X-RateLimit-Remaining"] = str(rate[1])
+        return response
+
+    register_exception_handlers(app)
+    for router in (health, admin, wallets, deposits, payouts, transactions, webhooks, simulate):
+        app.include_router(router.router)
+    return app
+
+
+app = create_app()
