@@ -81,3 +81,20 @@ def test_engine_pool_is_sized_from_settings():
     assert engine.pool.size() == 7
     assert engine.pool._max_overflow == 3
     assert engine.pool._timeout == 1.5
+
+
+def test_init_db_retries_when_another_worker_created_the_schema_first(monkeypatch):
+    from sqlalchemy.exc import IntegrityError
+
+    from app import database
+
+    calls = []
+
+    def create_all(bind):
+        calls.append(bind)
+        if len(calls) == 1:
+            raise IntegrityError("CREATE TABLE merchants", {}, Exception("duplicate key value"))
+
+    monkeypatch.setattr(database.Base.metadata, "create_all", create_all)
+    database.init_db()
+    assert len(calls) == 2
