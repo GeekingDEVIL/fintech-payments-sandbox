@@ -1,0 +1,71 @@
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, status
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.auth import get_current_merchant
+from app.database import get_db
+from app.idempotency import IdempotencyGuard
+from app.models import Merchant, Payout
+from app.routers.common import Pagination, envelope, merchant_dependencies, page
+from app.schemas import PayoutCreate, PayoutOut
+from app.services import payouts, webhooks
+
+router = APIRouter(prefix="/v1/payouts", tags=["payouts"], dependencies=merchant_dependencies)
+
+
+@router.post("", status_code=status.HTTP_201_CREATED, summary="Create a payout (Idempotency-Key required)")
+def create_payout(
+    payload: PayoutCreate,
+    request: Request,
+    background: BackgroundTasks,
+    merchant: Merchant = Depends(get_current_merchant),
+    db: Session = Depends(get_db),
+):
+    guard = IdempotencyGuard(db, merchant.id, request, payload.model_dump(mode="json"), required=True)
+    if replay := guard.replay():
+        return replay
+    payout = payouts.create_payout(db, merchant, payload)
+    body = envelope(PayoutOut, payout)
+    webhooks.emit(db, merchant.id, "payout.created", body["data"], background)
+    guard.save(status.HTTP_201_CREATED, body)
+    return body
+
+
+@router.get("", summary="List payouts")
+def list_payouts(
+    pagination: Pagination = Depends(),
+    status_filter: str | None = Query(default=None, alias="status"),
+    wallet_id: str | None = None,
+    merchant: Merchant = Depends(get_current_merchant),
+    db: Session = Depends(get_db),
+) -> dict:
+    base = select(Payout).where(Payout.merchant_id == merchant.id)
+    if status_filter:
+        base = base.where(Payout.status == status_filter)
+    if wallet_id:
+        base = base.where(Payout.wallet_id == wallet_id)
+    total = db.scalar(select(func.count()).select_from(base.subquery())) or 0
+    items = db.scalars(
+        base.order_by(Payout.created_at.desc()).limit(pagination.limit).offset(pagination.offset)
+    ).all()
+    return page(PayoutOut, items, total, pagination)
+
+
+@router.get("/{payout_id}", summary="Get a payout")
+def get_payout(
+    payout_id: str, merchant: Merchant = Depends(get_current_merchant), db: Session = Depends(get_db)
+) -> dict:
+    return envelope(PayoutOut, payouts.get_payout(db, merchant, payout_id))
+
+
+@router.post("/{payout_id}/cancel", summary="Cancel a payout that is still processing")
+def cancel_payout(
+    payout_id: str,
+    background: BackgroundTasks,
+    merchant: Merchant = Depends(get_current_merchant),
+    db: Session = Depends(get_db),
+) -> dict:
+    payout = payouts.cancel_payout(db, merchant, payout_id)
+    body = envelope(PayoutOut, payout)
+    webhooks.emit(db, merchant.id, "payout.cancelled", body["data"], background)
+    return body

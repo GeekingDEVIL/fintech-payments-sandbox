@@ -1,0 +1,222 @@
+from datetime import datetime
+from decimal import Decimal
+from typing import Annotated, Any, Literal, TypeVar
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_serializer, field_validator
+
+from app.config import SUPPORTED_CURRENCIES
+
+T = TypeVar("T")
+
+Amount = Annotated[
+    Decimal, Field(gt=0, max_digits=28, decimal_places=8, description="Positive decimal as a string")
+]
+
+
+class ApiModel(BaseModel):
+    model_config = ConfigDict(from_attributes=True, populate_by_name=True)
+
+    @field_serializer("*", when_used="json", check_fields=False)
+    def _serialize(self, value: Any) -> Any:
+        # Money is always a string on the wire; floats lose precision and break reconciliation.
+        if isinstance(value, Decimal):
+            return format(value.quantize(Decimal("0.00000001")).normalize(), "f")
+        return value
+
+
+class Envelope[T](ApiModel):
+    data: T
+
+
+class PageMeta(ApiModel):
+    limit: int
+    offset: int
+    total: int
+    has_more: bool
+
+
+class Page[T](ApiModel):
+    data: list[T]
+    meta: PageMeta
+
+
+# ---------- merchants ----------
+
+
+class MerchantCreate(ApiModel):
+    name: str = Field(min_length=2, max_length=120)
+    email: EmailStr
+
+
+class MerchantOut(ApiModel):
+    id: str
+    name: str
+    email: str
+    created_at: datetime
+
+
+class MerchantWithKey(MerchantOut):
+    api_key: str = Field(description="Shown once. Store it securely.")
+
+
+# ---------- wallets ----------
+
+
+class WalletCreate(ApiModel):
+    currency: str
+
+    @field_validator("currency")
+    @classmethod
+    def _supported(cls, v: str) -> str:
+        v = v.upper()
+        if v not in SUPPORTED_CURRENCIES:
+            raise ValueError(f"unsupported currency; supported: {', '.join(SUPPORTED_CURRENCIES)}")
+        return v
+
+
+class WalletOut(ApiModel):
+    id: str
+    currency: str
+    available_balance: Decimal
+    pending_balance: Decimal
+    created_at: datetime
+
+
+# ---------- deposits ----------
+
+
+class DepositCreate(ApiModel):
+    wallet_id: str
+    amount: Amount
+    reference: str | None = Field(default=None, max_length=120)
+    metadata: dict[str, Any] | None = None
+
+
+class DepositOut(ApiModel):
+    id: str
+    wallet_id: str
+    amount: Decimal
+    currency: str
+    status: Literal["pending", "confirmed", "failed"]
+    address: str
+    tx_hash: str | None
+    confirmations: int
+    reference: str | None
+    failure_reason: str | None
+    metadata: dict[str, Any] | None = Field(default=None, validation_alias="metadata_")
+    created_at: datetime
+    confirmed_at: datetime | None
+
+
+class DepositConfirm(ApiModel):
+    tx_hash: str | None = Field(default=None, max_length=120)
+    confirmations: int = Field(default=12, ge=1, le=10_000)
+
+
+class FailRequest(ApiModel):
+    reason: str = Field(default="simulated_failure", max_length=200)
+
+
+# ---------- payouts ----------
+
+
+class CryptoDestination(ApiModel):
+    type: Literal["crypto"]
+    address: str = Field(min_length=20, max_length=120)
+    network: str | None = Field(default=None, max_length=30)
+
+
+class BankDestination(ApiModel):
+    type: Literal["bank"]
+    account_holder: str = Field(min_length=2, max_length=120)
+    iban: str = Field(min_length=15, max_length=34)
+    bic: str = Field(min_length=8, max_length=11)
+    bank_country: str | None = Field(default=None, min_length=2, max_length=2)
+
+
+class PayoutCreate(ApiModel):
+    wallet_id: str
+    amount: Amount
+    destination: CryptoDestination | BankDestination = Field(discriminator="type")
+    reference: str | None = Field(default=None, max_length=120)
+    metadata: dict[str, Any] | None = None
+
+
+class PayoutOut(ApiModel):
+    id: str
+    wallet_id: str
+    amount: Decimal
+    fee: Decimal
+    currency: str
+    status: Literal["processing", "completed", "failed", "cancelled"]
+    destination_type: str
+    destination: dict[str, Any]
+    reference: str | None
+    tx_hash: str | None
+    failure_reason: str | None
+    metadata: dict[str, Any] | None = Field(default=None, validation_alias="metadata_")
+    created_at: datetime
+    completed_at: datetime | None
+
+
+class PayoutComplete(ApiModel):
+    tx_hash: str | None = Field(default=None, max_length=120)
+
+
+# ---------- ledger ----------
+
+
+class LedgerEntryOut(ApiModel):
+    id: str
+    wallet_id: str
+    type: str
+    amount: Decimal
+    balance_after: Decimal
+    currency: str
+    reference_type: str
+    reference_id: str
+    description: str | None
+    created_at: datetime
+
+
+# ---------- webhooks ----------
+
+
+class WebhookCreate(ApiModel):
+    url: str = Field(pattern=r"^https?://", max_length=500)
+    events: list[str] = Field(default=["*"], min_length=1)
+    description: str | None = Field(default=None, max_length=200)
+
+
+class WebhookOut(ApiModel):
+    id: str
+    url: str
+    events: list[str]
+    description: str | None
+    active: bool
+    created_at: datetime
+
+
+class WebhookWithSecret(WebhookOut):
+    secret: str = Field(description="Shown once. Use it to verify X-Sandbox-Signature.")
+
+
+class WebhookDeliveryOut(ApiModel):
+    id: str
+    endpoint_id: str
+    event_id: str
+    attempt: int
+    status: str
+    response_status: int | None
+    response_body: str | None
+    error: str | None
+    duration_ms: int | None
+    created_at: datetime
+    delivered_at: datetime | None
+
+
+class WebhookEventOut(ApiModel):
+    id: str
+    type: str
+    payload: dict[str, Any]
+    created_at: datetime
