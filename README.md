@@ -177,7 +177,7 @@ Pagination: `?limit=&offset=` → `{"data": [...], "meta": {"limit", "offset", "
 | 400 | `idempotency_key_required`, `idempotency_key_invalid`, `unknown_scenario` |
 | 401 | `unauthorized` |
 | 404 | `not_found` |
-| 409 | `merchant_exists`, `wallet_exists`, `invalid_state` |
+| 409 | `merchant_exists`, `wallet_exists`, `invalid_state`, `idempotency_key_in_progress` |
 | 422 | `validation_error`, `insufficient_funds`, `invalid_iban`, `invalid_bic`, `invalid_crypto_address`, `destination_currency_mismatch`, `idempotency_key_reused`, `unknown_event_type` |
 | 429 | `rate_limited` |
 | 500 | `sandbox_forced_error` (only via `X-Sandbox-Scenario`) |
@@ -232,18 +232,22 @@ suite again against a PostgreSQL 16 service, then builds the Docker image, boots
 ## Design decisions
 
 - **Money is `Decimal`, serialised as strings.** Floats break reconciliation; the ledger stores
-  `Numeric(28, 8)` and the API never emits a JSON number for an amount.
+  `Numeric(28, 8)`, the API never emits a JSON number for an amount, and the OpenAPI schema declares
+  every amount as a string so contract tests can enforce it.
 - **Reserve, then settle or release.** A payout moves funds from `available` to `pending` on creation.
   Completion only reduces `pending`; failure or cancellation moves them back and writes a
   `payout_reversal` ledger entry. The balance is never recalculated from history at request time.
-- **Idempotency is stored, not inferred.** The guard hashes the normalised body and stores the
-  response. A replay returns the identical body and status; a reused key with a different body is a
-  `422 idempotency_key_reused` rather than a silent second payout.
+- **Idempotency is reserved first, then stored.** The guard inserts the key before any work happens and
+  lets the database's unique constraint serialise concurrent requests, so it holds across processes. A
+  replay returns the identical body and status, a duplicate still in flight gets `409
+  idempotency_key_in_progress`, a reused key with a different body is `422 idempotency_key_reused`, and a
+  failed attempt releases the key so the client can retry it.
 - **Webhooks are asynchronous and auditable.** Delivery runs after the response is sent, each attempt is
   a row, and a merchant can read the response body the receiver returned. The retry schedule is
   configurable so tests can run it in milliseconds.
 - **Fault injection is a header, not a config flag.** Clients can test their own timeout, 5xx and
-  malformed-response handling without redeploying the sandbox or coordinating state.
+  malformed-response handling without redeploying the sandbox or coordinating state. Scenarios run only
+  after authentication, so an anonymous caller cannot use the timeout scenario to tie up workers.
 - **One error shape everywhere.** Validation errors from the framework are rewritten into the same
   envelope as domain errors so consumers only parse one format.
 - **Simulation endpoints are explicit.** The outside world (chain confirmations, bank settlement) is

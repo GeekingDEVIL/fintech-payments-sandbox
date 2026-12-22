@@ -27,11 +27,15 @@ def create_deposit(
     db: Session = Depends(get_db),
 ):
     guard = IdempotencyGuard(db, merchant.id, request, payload.model_dump(mode="json"), required=False)
-    if replay := guard.replay():
+    if replay := guard.begin():
         return replay
-    deposit = deposits.create_deposit(db, merchant, payload)
-    body = envelope(DepositOut, deposit)
-    webhooks.emit(db, merchant.id, "deposit.created", body["data"], background)
+    try:
+        deposit = deposits.create_deposit(db, merchant, payload)
+        body = envelope(DepositOut, deposit)
+        webhooks.emit(db, merchant.id, "deposit.created", body["data"], background)
+    except Exception:
+        guard.abandon()
+        raise
     guard.save(status.HTTP_201_CREATED, body)
     return body
 

@@ -27,11 +27,15 @@ def create_payout(
     db: Session = Depends(get_db),
 ):
     guard = IdempotencyGuard(db, merchant.id, request, payload.model_dump(mode="json"), required=True)
-    if replay := guard.replay():
+    if replay := guard.begin():
         return replay
-    payout = payouts.create_payout(db, merchant, payload)
-    body = envelope(PayoutOut, payout)
-    webhooks.emit(db, merchant.id, "payout.created", body["data"], background)
+    try:
+        payout = payouts.create_payout(db, merchant, payload)
+        body = envelope(PayoutOut, payout)
+        webhooks.emit(db, merchant.id, "payout.created", body["data"], background)
+    except Exception:
+        guard.abandon()
+        raise
     guard.save(status.HTTP_201_CREATED, body)
     return body
 

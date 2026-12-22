@@ -2,7 +2,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Annotated, Any, Literal, TypeVar
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_serializer, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, WithJsonSchema, field_serializer, field_validator
 
 from app.config import SUPPORTED_CURRENCIES
 
@@ -10,6 +10,15 @@ T = TypeVar("T")
 
 Amount = Annotated[
     Decimal, Field(gt=0, max_digits=28, decimal_places=8, description="Positive decimal as a string")
+]
+
+
+# Every amount the API emits is a decimal string, never a JSON number; the schema says exactly that.
+Money = Annotated[
+    Decimal,
+    WithJsonSchema(
+        {"type": "string", "pattern": r"^-?\d+(\.\d{1,8})?$", "description": "Decimal amount as a string"}
+    ),
 ]
 
 
@@ -77,8 +86,8 @@ class WalletCreate(ApiModel):
 class WalletOut(ApiModel):
     id: str
     currency: str
-    available_balance: Decimal
-    pending_balance: Decimal
+    available_balance: Money
+    pending_balance: Money
     created_at: datetime
 
 
@@ -95,7 +104,7 @@ class DepositCreate(ApiModel):
 class DepositOut(ApiModel):
     id: str
     wallet_id: str
-    amount: Decimal
+    amount: Money
     currency: str
     status: Literal["pending", "confirmed", "failed"]
     address: str
@@ -145,8 +154,8 @@ class PayoutCreate(ApiModel):
 class PayoutOut(ApiModel):
     id: str
     wallet_id: str
-    amount: Decimal
-    fee: Decimal
+    amount: Money
+    fee: Money
     currency: str
     status: Literal["processing", "completed", "failed", "cancelled"]
     destination_type: str
@@ -170,8 +179,8 @@ class LedgerEntryOut(ApiModel):
     id: str
     wallet_id: str
     type: str
-    amount: Decimal
-    balance_after: Decimal
+    amount: Money
+    balance_after: Money
     currency: str
     reference_type: str
     reference_id: str

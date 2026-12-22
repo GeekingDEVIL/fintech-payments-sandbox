@@ -205,3 +205,19 @@ def test_payout_list_filters_and_404(
     assert client.get("/v1/payouts?status=completed", headers=merchant.headers).json()["meta"]["total"] == 1
     assert client.get("/v1/payouts?status=processing", headers=merchant.headers).json()["meta"]["total"] == 1
     assert client.get("/v1/payouts/po_missing", headers=merchant.headers).status_code == 404
+
+
+def test_failed_attempt_releases_the_idempotency_key(
+    client: TestClient, merchant: MerchantContext, funded_usdt_wallet: dict
+) -> None:
+    dest = {"type": "crypto", "address": ETH_ADDRESS}
+    failed = create_payout(client, merchant, funded_usdt_wallet["id"], "5000", dest, key="retry-me")
+    assert failed.json()["error"]["code"] == "insufficient_funds"
+    retry = create_payout(client, merchant, funded_usdt_wallet["id"], "5", dest, key="retry-me")
+    assert retry.status_code == 201, "a failed request must not pin its idempotency key"
+    assert "Idempotent-Replayed" not in retry.headers
+
+
+def test_scenarios_only_apply_to_authenticated_callers(client: TestClient) -> None:
+    r = client.get("/v1/wallets", headers={"X-API-Key": "bad", "X-Sandbox-Scenario": "timeout"})
+    assert r.status_code == 401

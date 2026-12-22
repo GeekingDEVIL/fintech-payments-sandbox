@@ -1,11 +1,16 @@
-"""Fault injection for client resilience testing: send X-Sandbox-Scenario on any merchant request."""
+"""Fault injection for client resilience testing: send X-Sandbox-Scenario on any merchant request.
+
+Scenarios run only for an authenticated merchant, so anonymous callers cannot use the timeout scenario to
+tie up workers."""
 
 import asyncio
 
 from fastapi import Depends, Header
 
+from app.auth import get_current_merchant
 from app.config import Settings, get_settings
 from app.errors import ApiError
+from app.models import Merchant
 
 SCENARIOS = {
     "server_error": "Respond with HTTP 500",
@@ -22,6 +27,7 @@ class MalformedJsonScenario(Exception):
 async def apply_scenario(
     x_sandbox_scenario: str | None = Header(default=None, alias="X-Sandbox-Scenario"),
     settings: Settings = Depends(get_settings),
+    _merchant: Merchant = Depends(get_current_merchant),
 ) -> None:
     if not x_sandbox_scenario:
         return
@@ -29,7 +35,12 @@ async def apply_scenario(
     if scenario == "server_error":
         raise ApiError(500, "sandbox_forced_error", "Forced failure requested through X-Sandbox-Scenario")
     if scenario == "rate_limited":
-        raise ApiError(429, "rate_limited", "Forced rate limit requested through X-Sandbox-Scenario")
+        raise ApiError(
+            429,
+            "rate_limited",
+            "Forced rate limit requested through X-Sandbox-Scenario",
+            {"retry_after_seconds": 60},
+        )
     if scenario == "timeout":
         await asyncio.sleep(settings.scenario_timeout_seconds)
         return

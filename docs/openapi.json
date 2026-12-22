@@ -2648,7 +2648,10 @@
             "title": "Wallet Id"
           },
           "amount": {
-            "title": "Amount"
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d{1,8})?$",
+            "title": "Amount",
+            "description": "Decimal amount as a string"
           },
           "currency": {
             "title": "Currency"
@@ -2825,10 +2828,16 @@
             "title": "Type"
           },
           "amount": {
-            "title": "Amount"
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d{1,8})?$",
+            "title": "Amount",
+            "description": "Decimal amount as a string"
           },
           "balance_after": {
-            "title": "Balance After"
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d{1,8})?$",
+            "title": "Balance After",
+            "description": "Decimal amount as a string"
           },
           "currency": {
             "title": "Currency"
@@ -3168,10 +3177,16 @@
             "title": "Wallet Id"
           },
           "amount": {
-            "title": "Amount"
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d{1,8})?$",
+            "title": "Amount",
+            "description": "Decimal amount as a string"
           },
           "fee": {
-            "title": "Fee"
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d{1,8})?$",
+            "title": "Fee",
+            "description": "Decimal amount as a string"
           },
           "currency": {
             "title": "Currency"
@@ -3284,10 +3299,16 @@
             "title": "Currency"
           },
           "available_balance": {
-            "title": "Available Balance"
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d{1,8})?$",
+            "title": "Available Balance",
+            "description": "Decimal amount as a string"
           },
           "pending_balance": {
-            "title": "Pending Balance"
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d{1,8})?$",
+            "title": "Pending Balance",
+            "description": "Decimal amount as a string"
           },
           "created_at": {
             "title": "Created At"
