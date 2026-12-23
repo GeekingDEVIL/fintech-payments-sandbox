@@ -5,10 +5,13 @@ recorded as a WebhookDelivery row so the merchant can inspect what was sent, whe
 """
 
 import asyncio
+import ipaddress
 import json
 import logging
+import socket
 import time
 from typing import Any
+from urllib.parse import urlparse
 
 import httpx
 from fastapi import BackgroundTasks
@@ -167,3 +170,56 @@ def manual_retry(db: Session, delivery: WebhookDelivery, background: BackgroundT
     db.commit()
     background.add_task(attempt, retry.id)
     return retry
+
+
+# ---------- destination URL policy ----------
+
+BLOCKED_HOSTNAMES = {"localhost", "metadata.google.internal", "metadata"}
+
+
+def _is_private_address(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+    return (
+        ip.is_private
+        or ip.is_loopback
+        or ip.is_link_local
+        or ip.is_multicast
+        or ip.is_reserved
+        or ip.is_unspecified
+        or (
+            isinstance(ip, ipaddress.IPv6Address)
+            and ip.ipv4_mapped is not None
+            and _is_private_address(ip.ipv4_mapped)
+        )
+    )
+
+
+def webhook_url_problem(url: str, allow_private: bool) -> str | None:
+    """Why a webhook destination is not allowed, or None. Webhooks are server-side requests to a URL the
+    merchant chose, so without this check a merchant could make the platform call its own metadata service,
+    loopback admin ports or anything else on the internal network (SSRF)."""
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        return "URL must be http(s) with a host"
+    if parsed.username or parsed.password:
+        return "URL must not embed credentials"
+    if allow_private:
+        return None
+    host = parsed.hostname.lower().rstrip(".")
+    if host in BLOCKED_HOSTNAMES or host.endswith(".localhost") or host.endswith(".internal"):
+        return f"host '{host}' is not a public address"
+    try:
+        literal = ipaddress.ip_address(host)
+    except ValueError:
+        literal = None
+    if literal is not None:
+        return f"host '{host}' is not a public address" if _is_private_address(literal) else None
+    try:
+        resolved = {
+            info[4][0] for info in socket.getaddrinfo(host, parsed.port or 443, proto=socket.IPPROTO_TCP)
+        }
+    except socket.gaierror:
+        return f"host '{host}' does not resolve"
+    for address in resolved:
+        if _is_private_address(ipaddress.ip_address(address)):
+            return f"host '{host}' resolves to a non-public address"
+    return None

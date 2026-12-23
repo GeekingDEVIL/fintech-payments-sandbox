@@ -27,6 +27,12 @@ class Settings(BaseSettings):
     rate_limit_per_minute: int = 600
     scenario_timeout_seconds: float = 10.0
 
+    # Security controls. Failed authentications are throttled per client address so API keys cannot be
+    # brute-forced; webhook URLs may point at private, loopback and link-local addresses only when allowed
+    # (the default, because a local sandbox delivers to local receivers; production deployments set false).
+    auth_failures_per_minute: int = 30
+    webhook_allow_private_urls: bool = True
+
     # Connection pool for file/server databases. Under load the pool must be at least as deep as the request
     # thread pool (Starlette runs sync handlers on 40 threads), and waiting for a free connection must fail
     # fast: a 30 s wait turns an overloaded service into a hung one.

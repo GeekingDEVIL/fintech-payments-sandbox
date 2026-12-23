@@ -1,4 +1,5 @@
 import hashlib
+import hmac
 import threading
 import time
 from collections import defaultdict, deque
@@ -42,13 +43,34 @@ class RateLimiter:
 
 
 rate_limiter = RateLimiter()
+auth_failures = RateLimiter()
+
+
+def client_address(request: Request) -> str:
+    return request.client.host if request.client else "unknown"
+
+
+def record_auth_failure(request: Request, settings: Settings) -> None:
+    """Count a failed authentication against the caller's address; past the limit, answer 429 instead of 401
+    so a wrong key cannot be tried thousands of times a minute."""
+    allowed, _ = auth_failures.check(client_address(request), settings.auth_failures_per_minute)
+    if not allowed:
+        raise ApiError(
+            429,
+            "too_many_auth_failures",
+            "Too many failed authentication attempts; retry after a minute",
+            {"retry_after_seconds": 60},
+        )
 
 
 def require_admin(
+    request: Request,
     x_admin_key: str | None = Header(default=None, alias="X-Admin-Key"),
     settings: Settings = Depends(get_settings),
 ) -> None:
-    if not x_admin_key or x_admin_key != settings.admin_api_key:
+    # Constant-time comparison: a plain != leaks how many leading bytes matched through response timing.
+    if not x_admin_key or not hmac.compare_digest(x_admin_key.encode(), settings.admin_api_key.encode()):
+        record_auth_failure(request, settings)
         raise Unauthorized("A valid admin key is required (X-Admin-Key)")
 
 
@@ -62,6 +84,7 @@ def get_current_merchant(
         raise Unauthorized("Missing X-API-Key header")
     merchant = db.scalar(select(Merchant).where(Merchant.api_key_hash == hash_key(x_api_key)))
     if merchant is None:
+        record_auth_failure(request, settings)
         raise Unauthorized("Invalid API key")
 
     allowed, remaining = rate_limiter.check(merchant.id, settings.rate_limit_per_minute)

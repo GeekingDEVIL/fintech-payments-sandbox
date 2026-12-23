@@ -67,6 +67,14 @@ def create_app() -> FastAPI:
         except MalformedJsonScenario:
             response = PlainTextResponse("{not: valid json", status_code=200, media_type="application/json")
         response.headers["X-Request-Id"] = request.state.request_id
+        # API responses are never cacheable, never sniffed and never framed. The interactive docs keep their
+        # own scripts, so the CSP is applied to everything except them.
+        response.headers.setdefault("Cache-Control", "no-store")
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["X-Frame-Options"] = "DENY"
+        if not request.url.path.startswith(("/docs", "/redoc")):
+            response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
         rate = getattr(request.state, "rate_limit", None)
         if rate:
             response.headers["X-RateLimit-Limit"] = str(rate[0])

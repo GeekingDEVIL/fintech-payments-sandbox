@@ -3,8 +3,9 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.auth import get_current_merchant
+from app.config import get_settings
 from app.database import get_db
-from app.errors import NotFound
+from app.errors import NotFound, UnprocessableEntity
 from app.ids import new_id, new_webhook_secret
 from app.models import Merchant, WebhookDelivery, WebhookEndpoint, WebhookEvent
 from app.routers.common import Pagination, envelope, merchant_dependencies, page
@@ -38,9 +39,12 @@ def create_webhook(
 ) -> dict:
     unknown = [e for e in payload.events if e != "*" and e not in webhooks.EVENT_TYPES]
     if unknown:
-        from app.errors import UnprocessableEntity
-
         raise UnprocessableEntity("unknown_event_type", "Unknown event types", {"unknown": unknown})
+    problem = webhooks.webhook_url_problem(payload.url, get_settings().webhook_allow_private_urls)
+    if problem:
+        raise UnprocessableEntity(
+            "webhook_url_not_allowed", f"Webhook URL not allowed: {problem}", {"url": payload.url}
+        )
     endpoint = WebhookEndpoint(
         id=new_id("whk"),
         merchant_id=merchant.id,

@@ -30,6 +30,7 @@ tests), so every edge case a payments QA engineer cares about is available on de
 | Idempotency | `Idempotency-Key` required on payouts, optional on deposits; replays return the stored response with `Idempotent-Replayed: true`; reuse with a different body is a 422 |
 | Fault injection | `X-Sandbox-Scenario: server_error \| timeout \| rate_limited \| malformed_json` on any request |
 | Simulation | `/v1/simulate/*` stands in for the blockchain and the bank: confirm or fail deposits, complete or fail payouts |
+| Security controls | Hashed keys compared in constant time, per-address throttle on failed authentications (`SANDBOX_AUTH_FAILURES_PER_MINUTE`), webhook destination policy that blocks private/loopback/metadata addresses when `SANDBOX_WEBHOOK_ALLOW_PRIVATE_URLS=false`, `no-store`/`nosniff`/`DENY`/CSP headers on every response |
 | Observability | `X-Request-Id` on every response, consistent `{"error": {"code", "message", "details"}}` shape, `/health`, `/ready`, OpenAPI docs at `/docs` |
 
 ## Architecture
