@@ -93,8 +93,8 @@ stateDiagram-v2
 docker compose up --build
 ```
 
-- API: <http://localhost:8000/docs> (seeded with a demo merchant; API key `sk_test_demo_merchant_key`)
-- Webhook receiver: <http://localhost:9000/received>
+- API, on your machine once compose is up: `http://localhost:8000/docs` (seeded with a demo merchant; API key `sk_test_demo_merchant_key`)
+- Webhook receiver, on your machine: `http://localhost:9000/received`
 
 ### Local
 
