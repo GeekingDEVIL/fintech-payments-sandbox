@@ -25,7 +25,12 @@ class MalformedJsonScenario(Exception):
 
 
 async def apply_scenario(
-    x_sandbox_scenario: str | None = Header(default=None, alias="X-Sandbox-Scenario"),
+    x_sandbox_scenario: str | None = Header(
+        default=None,
+        alias="X-Sandbox-Scenario",
+        description="Fault injection for this request",
+        json_schema_extra={"enum": list(SCENARIOS)},
+    ),
     settings: Settings = Depends(get_settings),
     _merchant: Merchant = Depends(get_current_merchant),
 ) -> None:

@@ -130,3 +130,22 @@ def test_openapi_declares_security_schemes_per_operation(client: TestClient) -> 
     assert spec["paths"]["/v1/me"]["get"]["security"] == [{"MerchantApiKey": []}]
     assert spec["paths"]["/v1/admin/merchants"]["get"]["security"] == [{"AdminApiKey": []}]
     assert "security" not in spec["paths"]["/health"]["get"]
+
+
+def test_spec_and_validators_agree_on_filters_and_urls(client: TestClient, merchant: MerchantContext) -> None:
+    assert client.get("/v1/transactions", params={"to": "0.5"}, headers=merchant.headers).status_code == 422
+    assert (
+        client.get(
+            "/v1/transactions", params={"to": "2026-01-01T00:00:00Z"}, headers=merchant.headers
+        ).status_code
+        == 200
+    )
+    r = client.post("/v1/webhooks", json={"url": "http://", "events": ["*"]}, headers=merchant.headers)
+    assert r.status_code == 422 and r.json()["error"]["code"] == "validation_error"
+    r = client.get("/v1/me", headers={**merchant.headers, "X-Sandbox-Scenario": "null"})
+    assert r.status_code == 400 and r.json()["error"]["code"] == "unknown_scenario"
+    spec = client.get("/openapi.json").json()
+    header = next(
+        p for p in spec["paths"]["/v1/me"]["get"]["parameters"] if p["name"] == "X-Sandbox-Scenario"
+    )
+    assert header["schema"]["enum"] == ["server_error", "timeout", "rate_limited", "malformed_json"]

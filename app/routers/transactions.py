@@ -12,7 +12,7 @@ from app.auth import get_current_merchant
 from app.database import get_db
 from app.models import LedgerEntry, Merchant
 from app.routers.common import MERCHANT_ERRORS, Pagination, merchant_dependencies, page
-from app.schemas import LedgerEntryOut, Page
+from app.schemas import IsoDateTime, LedgerEntryOut, Page
 
 router = APIRouter(
     prefix="/v1", tags=["transactions"], dependencies=merchant_dependencies, responses=MERCHANT_ERRORS
@@ -41,8 +41,8 @@ def list_transactions(
     pagination: Pagination = Depends(),
     wallet_id: str | None = None,
     type: str | None = Query(default=None, alias="type"),  # noqa: A002
-    from_: datetime | None = Query(default=None, alias="from"),
-    to: datetime | None = None,
+    from_: IsoDateTime | None = Query(default=None, alias="from"),
+    to: IsoDateTime | None = None,
     merchant: Merchant = Depends(get_current_merchant),
     db: Session = Depends(get_db),
 ) -> dict:
@@ -62,8 +62,8 @@ def list_transactions(
 )
 def transactions_csv(
     wallet_id: str | None = None,
-    from_: datetime | None = Query(default=None, alias="from"),
-    to: datetime | None = None,
+    from_: IsoDateTime | None = Query(default=None, alias="from"),
+    to: IsoDateTime | None = None,
     merchant: Merchant = Depends(get_current_merchant),
     db: Session = Depends(get_db),
 ) -> StreamingResponse:

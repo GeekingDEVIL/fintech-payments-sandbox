@@ -1,8 +1,17 @@
+import re
 from datetime import datetime
 from decimal import Decimal
 from typing import Annotated, Any, Literal, TypeVar
 
-from pydantic import BaseModel, ConfigDict, Field, WithJsonSchema, field_serializer, field_validator
+from pydantic import (
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    WithJsonSchema,
+    field_serializer,
+    field_validator,
+)
 
 from app.config import SUPPORTED_CURRENCIES
 
@@ -23,6 +32,16 @@ Amount = Annotated[
         }
     ),
 ]
+
+
+def _iso_date_time_only(value: Any) -> Any:
+    # Pydantic also parses "1700000000" and "0.5" as timestamps; the spec says date-time, so only that passes.
+    if isinstance(value, str) and re.fullmatch(r"[-+]?\d+(\.\d+)?", value):
+        raise ValueError("must be an ISO 8601 date-time, not a number")
+    return value
+
+
+IsoDateTime = Annotated[datetime, BeforeValidator(_iso_date_time_only)]
 
 EMAIL_PATTERN = r"^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(\.[A-Za-z0-9-]{1,63})+$"
 Email = Annotated[str, Field(pattern=EMAIL_PATTERN, max_length=254)]
@@ -220,7 +239,7 @@ class LedgerEntryOut(ApiModel):
 
 
 class WebhookCreate(ApiModel):
-    url: str = Field(pattern=r"^https?://", max_length=500)
+    url: str = Field(pattern=r"^https?://[A-Za-z0-9.-]+(:\d{1,5})?(/[^\s]*)?$", max_length=500)
     events: list[str] = Field(default=["*"], min_length=1)
     description: str | None = Field(default=None, max_length=200)
 
