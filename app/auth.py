@@ -4,7 +4,8 @@ import threading
 import time
 from collections import defaultdict, deque
 
-from fastapi import Depends, Header, Request
+from fastapi import Depends, Request, Security
+from fastapi.security import APIKeyHeader
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -45,6 +46,11 @@ class RateLimiter:
 rate_limiter = RateLimiter()
 auth_failures = RateLimiter()
 
+# Declared as OpenAPI security schemes (not plain headers) so the spec says which operations need which key,
+# the docs get an Authorize button, and scanners can test authentication from the spec alone.
+merchant_key_scheme = APIKeyHeader(name="X-API-Key", scheme_name="MerchantApiKey", auto_error=False)
+admin_key_scheme = APIKeyHeader(name="X-Admin-Key", scheme_name="AdminApiKey", auto_error=False)
+
 
 def client_address(request: Request) -> str:
     return request.client.host if request.client else "unknown"
@@ -65,7 +71,7 @@ def record_auth_failure(request: Request, settings: Settings) -> None:
 
 def require_admin(
     request: Request,
-    x_admin_key: str | None = Header(default=None, alias="X-Admin-Key"),
+    x_admin_key: str | None = Security(admin_key_scheme),
     settings: Settings = Depends(get_settings),
 ) -> None:
     # Constant-time comparison: a plain != leaks how many leading bytes matched through response timing.
@@ -76,7 +82,7 @@ def require_admin(
 
 def get_current_merchant(
     request: Request,
-    x_api_key: str | None = Header(default=None, alias="X-API-Key"),
+    x_api_key: str | None = Security(merchant_key_scheme),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ) -> Merchant:

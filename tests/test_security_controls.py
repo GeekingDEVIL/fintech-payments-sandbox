@@ -103,3 +103,30 @@ def test_unresolvable_hosts_are_rejected_when_private_urls_are_disallowed(monkey
 
     monkeypatch.setattr("app.services.webhooks.socket.getaddrinfo", fail)
     assert webhook_url_problem("https://does-not-exist.example/hook", allow_private=False)
+
+
+def test_oversized_bodies_are_refused_before_parsing(client: TestClient, merchant: MerchantContext) -> None:
+    big = {"currency": "GBP", "padding": "x" * (get_settings().max_body_bytes + 1)}
+    r = client.post("/v1/wallets", json=big, headers=merchant.headers)
+    assert r.status_code == 413
+    assert r.json()["error"]["code"] == "payload_too_large"
+    assert client.get("/v1/wallets", headers=merchant.headers).json()["meta"]["total"] == 0
+
+
+def test_request_id_is_validated_before_it_is_echoed(client: TestClient) -> None:
+    assert (
+        client.get("/health", headers={"X-Request-Id": "trace-abc.123:z"}).headers["X-Request-Id"]
+        == "trace-abc.123:z"
+    )
+    echoed = client.get("/health", headers={"X-Request-Id": "r" * 4000}).headers["X-Request-Id"]
+    assert echoed.startswith("req_") and len(echoed) < 40
+    echoed = client.get("/health", headers={"X-Request-Id": "<script>"}).headers["X-Request-Id"]
+    assert echoed.startswith("req_")
+
+
+def test_openapi_declares_security_schemes_per_operation(client: TestClient) -> None:
+    spec = client.get("/openapi.json").json()
+    assert set(spec["components"]["securitySchemes"]) == {"MerchantApiKey", "AdminApiKey"}
+    assert spec["paths"]["/v1/me"]["get"]["security"] == [{"MerchantApiKey": []}]
+    assert spec["paths"]["/v1/admin/merchants"]["get"]["security"] == [{"AdminApiKey": []}]
+    assert "security" not in spec["paths"]["/health"]["get"]

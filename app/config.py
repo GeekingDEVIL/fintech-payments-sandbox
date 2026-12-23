@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     # (the default, because a local sandbox delivers to local receivers; production deployments set false).
     auth_failures_per_minute: int = 30
     webhook_allow_private_urls: bool = True
+    max_body_bytes: int = 1_048_576
 
     # Connection pool for file/server databases. Under load the pool must be at least as deep as the request
     # thread pool (Starlette runs sync handlers on 40 threads), and waiting for a free connection must fail

@@ -1,11 +1,12 @@
 import logging
+import re
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 
 from app import __version__
 from app.config import get_settings
@@ -15,6 +16,9 @@ from app.routers import admin, deposits, health, payouts, simulate, transactions
 from app.scenarios import MalformedJsonScenario
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+
+# A client-supplied request id is echoed in a header and logged: only a bounded, plain token is accepted.
+REQUEST_ID_PATTERN = re.compile(r"^[A-Za-z0-9_.:-]{1,128}$")
 
 DESCRIPTION = """
 A self-contained **payments platform** built to be tested: merchants, multi-currency wallets, deposits,
@@ -61,11 +65,30 @@ def create_app() -> FastAPI:
     async def request_context(
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
-        request.state.request_id = request.headers.get("X-Request-Id") or f"req_{uuid.uuid4().hex[:16]}"
-        try:
-            response = await call_next(request)
-        except MalformedJsonScenario:
-            response = PlainTextResponse("{not: valid json", status_code=200, media_type="application/json")
+        supplied = request.headers.get("X-Request-Id", "")
+        request.state.request_id = (
+            supplied if REQUEST_ID_PATTERN.match(supplied) else f"req_{uuid.uuid4().hex[:16]}"
+        )
+        response: Response
+        content_length = request.headers.get("content-length")
+        if content_length and content_length.isdigit() and int(content_length) > settings.max_body_bytes:
+            response = JSONResponse(
+                status_code=413,
+                content={
+                    "error": {
+                        "code": "payload_too_large",
+                        "message": f"Request body exceeds {settings.max_body_bytes} bytes",
+                        "request_id": request.state.request_id,
+                    }
+                },
+            )
+        else:
+            try:
+                response = await call_next(request)
+            except MalformedJsonScenario:
+                response = PlainTextResponse(
+                    "{not: valid json", status_code=200, media_type="application/json"
+                )
         response.headers["X-Request-Id"] = request.state.request_id
         # API responses are never cacheable, never sniffed and never framed. The interactive docs keep their
         # own scripts, so the CSP is applied to everything except them.
