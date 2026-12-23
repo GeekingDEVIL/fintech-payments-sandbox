@@ -217,7 +217,7 @@ def webhook_url_problem(url: str, allow_private: bool) -> str | None:
         resolved = {
             info[4][0] for info in socket.getaddrinfo(host, parsed.port or 443, proto=socket.IPPROTO_TCP)
         }
-    except socket.gaierror:
+    except (socket.gaierror, UnicodeError):  # UnicodeError: a label the IDNA codec cannot encode
         return f"host '{host}' does not resolve"
     for address in resolved:
         if _is_private_address(ipaddress.ip_address(address)):

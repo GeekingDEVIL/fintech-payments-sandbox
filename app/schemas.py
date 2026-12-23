@@ -2,15 +2,30 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Annotated, Any, Literal, TypeVar
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, WithJsonSchema, field_serializer, field_validator
+from pydantic import BaseModel, ConfigDict, Field, WithJsonSchema, field_serializer, field_validator
 
 from app.config import SUPPORTED_CURRENCIES
 
 T = TypeVar("T")
 
+# What the validator accepts and what the schema advertises are the same thing, on purpose: a fuzzer
+# reading the spec must produce only inputs the API takes, and the API must take nothing outside the spec.
+AMOUNT_PATTERN = r"^(0*[1-9]\d{0,19}(\.\d{1,8})?|0+\.\d{0,7}[1-9]\d{0,7})$"
 Amount = Annotated[
-    Decimal, Field(gt=0, max_digits=28, decimal_places=8, description="Positive decimal as a string")
+    Decimal,
+    Field(gt=0, max_digits=28, decimal_places=8),
+    WithJsonSchema(
+        {
+            "type": "string",
+            "pattern": AMOUNT_PATTERN,
+            "description": "Positive decimal as a string",
+            "examples": ["25.50"],
+        }
+    ),
 ]
+
+EMAIL_PATTERN = r"^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(\.[A-Za-z0-9-]{1,63})+$"
+Email = Annotated[str, Field(pattern=EMAIL_PATTERN, max_length=254)]
 
 
 # Every amount the API emits is a decimal string, never a JSON number; the schema says exactly that.
@@ -67,7 +82,7 @@ class Page[T](ApiModel):
 
 class MerchantCreate(ApiModel):
     name: str = Field(min_length=2, max_length=120)
-    email: EmailStr
+    email: Email
 
 
 class MerchantOut(ApiModel):
@@ -85,7 +100,7 @@ class MerchantWithKey(MerchantOut):
 
 
 class WalletCreate(ApiModel):
-    currency: str
+    currency: str = Field(json_schema_extra={"enum": list(SUPPORTED_CURRENCIES)})
 
     @field_validator("currency")
     @classmethod

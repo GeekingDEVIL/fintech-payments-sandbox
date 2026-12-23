@@ -11,6 +11,9 @@ from app.schemas import ErrorResponse
 # Every merchant-facing router shares these: API key auth + rate limit, then fault-injection scenarios.
 merchant_dependencies = [Depends(get_current_merchant), Depends(apply_scenario)]
 
+# SQLite and PostgreSQL both take a signed 64-bit offset; anything near that is a client bug, not a page.
+MAX_OFFSET = 2**31 - 1
+
 
 def error_responses(*codes: int) -> dict[int | str, dict[str, Any]]:
     """Documents the error envelope for the given status codes, so the OpenAPI document matches what the API
@@ -28,12 +31,16 @@ def error_responses(*codes: int) -> dict[int | str, dict[str, Any]]:
     return {code: {"model": ErrorResponse, "description": descriptions[code]} for code in codes}
 
 
-MERCHANT_ERRORS = error_responses(401, 404, 409, 413, 422, 429, 500)
-ADMIN_ERRORS = error_responses(401, 404, 409, 413, 422, 429)
+MERCHANT_ERRORS = error_responses(400, 401, 404, 409, 413, 422, 429, 500)
+ADMIN_ERRORS = error_responses(400, 401, 404, 409, 413, 422, 429)
 
 
 class Pagination:
-    def __init__(self, limit: int = Query(default=50, ge=1, le=200), offset: int = Query(default=0, ge=0)):
+    def __init__(
+        self,
+        limit: int = Query(default=50, ge=1, le=200),
+        offset: int = Query(default=0, ge=0, le=MAX_OFFSET),
+    ):
         self.limit = limit
         self.offset = offset
 
