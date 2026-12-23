@@ -29,7 +29,7 @@ def create_deposit(
         default=None,
         alias="Idempotency-Key",
         description="Optional: replays return the stored response.",
-        max_length=255,
+        max_length=120,
     ),
     merchant: Merchant = Depends(get_current_merchant),
     db: Session = Depends(get_db),

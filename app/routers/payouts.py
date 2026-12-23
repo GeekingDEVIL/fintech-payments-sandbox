@@ -29,7 +29,7 @@ def create_payout(
         default=None,
         alias="Idempotency-Key",
         description="Required: a unique key per logical request; replays return the stored response.",
-        max_length=255,
+        max_length=120,
     ),
     merchant: Merchant = Depends(get_current_merchant),
     db: Session = Depends(get_db),
