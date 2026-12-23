@@ -28,6 +28,7 @@ def create_payout(
     idempotency_key: str | None = Header(
         default=None,
         alias="Idempotency-Key",
+        examples=["7c9e6679-7425-40de-944b-e07fc1f90ae7"],
         description="Required: a unique key per logical request; replays return the stored response.",
         max_length=120,
     ),

@@ -19,7 +19,11 @@ T = TypeVar("T")
 
 # What the validator accepts and what the schema advertises are the same thing, on purpose: a fuzzer
 # reading the spec must produce only inputs the API takes, and the API must take nothing outside the spec.
-AMOUNT_PATTERN = r"^(0*[1-9]\d{0,19}(\.\d{1,8})?|0+\.\d{0,7}[1-9]\d{0,7})$"
+AMOUNT_PATTERN = (
+    r"^(0*[1-9]\d{0,19}(\.\d{1,8})?"
+    r"|0+\.([1-9]\d{0,7}|0[1-9]\d{0,6}|00[1-9]\d{0,5}|000[1-9]\d{0,4}|0000[1-9]\d{0,3}"
+    r"|00000[1-9]\d{0,2}|000000[1-9]\d?|0000000[1-9]))$"
+)
 Amount = Annotated[
     Decimal,
     Field(gt=0, max_digits=28, decimal_places=8),

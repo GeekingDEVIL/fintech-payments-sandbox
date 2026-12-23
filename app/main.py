@@ -3,6 +3,7 @@ import re
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from typing import Any
 
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -107,6 +108,20 @@ def create_app() -> FastAPI:
     register_exception_handlers(app)
     for router in (health, admin, wallets, deposits, payouts, transactions, webhooks, simulate):
         app.include_router(router.router)
+
+    original_openapi = app.openapi
+
+    def openapi() -> dict[str, Any]:
+        # The idempotency guard, not FastAPI, enforces the header on payouts, so the error keeps its contract
+        # code (idempotency_key_required); the document still has to say the header is required.
+        if app.openapi_schema is None:
+            schema = original_openapi()
+            for parameter in schema["paths"]["/v1/payouts"]["post"]["parameters"]:
+                if parameter["name"] == "Idempotency-Key":
+                    parameter["required"] = True
+        return app.openapi_schema or {}
+
+    app.openapi = openapi  # type: ignore[method-assign]
     return app
 
 

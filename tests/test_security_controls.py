@@ -149,3 +149,17 @@ def test_spec_and_validators_agree_on_filters_and_urls(client: TestClient, merch
         p for p in spec["paths"]["/v1/me"]["get"]["parameters"] if p["name"] == "X-Sandbox-Scenario"
     )
     assert header["schema"]["enum"] == ["server_error", "timeout", "rate_limited", "malformed_json"]
+
+
+def test_spec_marks_idempotency_key_required_on_payouts(client: TestClient) -> None:
+    spec = client.get("/openapi.json").json()
+    header = next(
+        p for p in spec["paths"]["/v1/payouts"]["post"]["parameters"] if p["name"] == "Idempotency-Key"
+    )
+    assert header["required"] is True
+    header = next(
+        p for p in spec["paths"]["/v1/deposits"]["post"]["parameters"] if p["name"] == "Idempotency-Key"
+    )
+    assert header.get("required", False) is False
+    assert any(t["name"] == "admin" and t.get("description") for t in spec["tags"])  # tag docs survive
+    assert spec["info"]["title"] == "Fintech Payments Sandbox"
