@@ -59,6 +59,9 @@ def emit(
 ) -> WebhookEvent:
     event = WebhookEvent(id=new_id("evt"), merchant_id=merchant_id, type=event_type, payload=data)
     db.add(event)
+    # The deliveries reference the event by foreign key and nothing else ties the two mappers together, so
+    # the unit of work may insert them in either order. Flush the parent row first; PostgreSQL enforces it.
+    db.flush()
     endpoints = db.scalars(select(WebhookEndpoint).where(WebhookEndpoint.merchant_id == merchant_id)).all()
     deliveries = []
     for endpoint in endpoints:

@@ -1,6 +1,8 @@
 from collections.abc import Generator
+from typing import Any
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
+from sqlalchemy.engine import Engine
 from sqlalchemy.exc import IntegrityError, ProgrammingError
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -26,6 +28,16 @@ def build_engine(url: str, settings: Settings | None = None):
             return create_engine(url, connect_args=connect_args, poolclass=StaticPool)
         return create_engine(url, connect_args=connect_args, **pool)
     return create_engine(url, pool_pre_ping=True, **pool)
+
+
+@event.listens_for(Engine, "connect")
+def _enforce_sqlite_foreign_keys(dbapi_connection: Any, connection_record: Any) -> None:
+    """SQLite ignores foreign keys unless each connection asks; without this the dev database and the test
+    suite accept rows PostgreSQL rejects, and a wrong insert order only shows up in CI."""
+    if type(dbapi_connection).__module__.startswith("sqlite3"):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
 
 
 engine = build_engine(get_settings().database_url)
