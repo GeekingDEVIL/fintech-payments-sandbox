@@ -200,6 +200,10 @@ def webhook_url_problem(url: str, allow_private: bool) -> str | None:
     parsed = urlparse(url)
     if parsed.scheme not in ("http", "https") or not parsed.hostname:
         return "URL must be http(s) with a host"
+    try:
+        port = parsed.port
+    except ValueError:
+        return "URL port is out of range"
     if parsed.username or parsed.password:
         return "URL must not embed credentials"
     if allow_private:
@@ -214,9 +218,7 @@ def webhook_url_problem(url: str, allow_private: bool) -> str | None:
     if literal is not None:
         return f"host '{host}' is not a public address" if _is_private_address(literal) else None
     try:
-        resolved = {
-            info[4][0] for info in socket.getaddrinfo(host, parsed.port or 443, proto=socket.IPPROTO_TCP)
-        }
+        resolved = {info[4][0] for info in socket.getaddrinfo(host, port or 443, proto=socket.IPPROTO_TCP)}
     except (socket.gaierror, UnicodeError):  # UnicodeError: a label the IDNA codec cannot encode
         return f"host '{host}' does not resolve"
     for address in resolved:

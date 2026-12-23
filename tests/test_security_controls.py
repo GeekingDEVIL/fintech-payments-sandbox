@@ -59,6 +59,7 @@ def test_webhook_url_policy(monkeypatch) -> None:
     assert webhook_url_problem("http://127.0.0.1:8080/hook", allow_private=True) is None
     assert webhook_url_problem("http://user:pass@127.0.0.1/", allow_private=True)
     assert webhook_url_problem("ftp://example.com/", allow_private=True)
+    assert webhook_url_problem("http://example.com:99999/", allow_private=True) == "URL port is out of range"
 
 
 def test_private_webhook_urls_are_rejected_when_disallowed(
