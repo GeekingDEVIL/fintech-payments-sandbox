@@ -8,7 +8,7 @@ from app.database import get_db
 from app.errors import NotFound, UnprocessableEntity
 from app.ids import new_id, new_webhook_secret
 from app.models import Merchant, WebhookDelivery, WebhookEndpoint, WebhookEvent
-from app.routers.common import Pagination, envelope, merchant_dependencies, page
+from app.routers.common import MERCHANT_ERRORS, Pagination, envelope, merchant_dependencies, page
 from app.schemas import (
     Envelope,
     Page,
@@ -20,7 +20,9 @@ from app.schemas import (
 )
 from app.services import webhooks
 
-router = APIRouter(prefix="/v1", tags=["webhooks"], dependencies=merchant_dependencies)
+router = APIRouter(
+    prefix="/v1", tags=["webhooks"], dependencies=merchant_dependencies, responses=MERCHANT_ERRORS
+)
 
 
 @router.get("/webhook-event-types", summary="Event types you can subscribe to")

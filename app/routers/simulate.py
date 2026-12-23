@@ -7,11 +7,13 @@ from sqlalchemy.orm import Session
 from app.auth import get_current_merchant
 from app.database import get_db
 from app.models import Merchant
-from app.routers.common import envelope, merchant_dependencies
+from app.routers.common import MERCHANT_ERRORS, envelope, merchant_dependencies
 from app.schemas import DepositConfirm, DepositOut, Envelope, FailRequest, PayoutComplete, PayoutOut
 from app.services import deposits, payouts, webhooks
 
-router = APIRouter(prefix="/v1/simulate", tags=["simulate"], dependencies=merchant_dependencies)
+router = APIRouter(
+    prefix="/v1/simulate", tags=["simulate"], dependencies=merchant_dependencies, responses=MERCHANT_ERRORS
+)
 
 
 @router.post(

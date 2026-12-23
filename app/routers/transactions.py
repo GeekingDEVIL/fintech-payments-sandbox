@@ -11,10 +11,12 @@ from sqlalchemy.orm import Session
 from app.auth import get_current_merchant
 from app.database import get_db
 from app.models import LedgerEntry, Merchant
-from app.routers.common import Pagination, merchant_dependencies, page
+from app.routers.common import MERCHANT_ERRORS, Pagination, merchant_dependencies, page
 from app.schemas import LedgerEntryOut, Page
 
-router = APIRouter(prefix="/v1", tags=["transactions"], dependencies=merchant_dependencies)
+router = APIRouter(
+    prefix="/v1", tags=["transactions"], dependencies=merchant_dependencies, responses=MERCHANT_ERRORS
+)
 
 
 def _query(
@@ -52,7 +54,12 @@ def list_transactions(
     return page(LedgerEntryOut, items, total, pagination)
 
 
-@router.get("/reports/transactions.csv", summary="Transaction report as CSV")
+@router.get(
+    "/reports/transactions.csv",
+    summary="Transaction report as CSV",
+    response_class=StreamingResponse,
+    responses={200: {"content": {"text/csv": {}}, "description": "CSV report"}},
+)
 def transactions_csv(
     wallet_id: str | None = None,
     from_: datetime | None = Query(default=None, alias="from"),

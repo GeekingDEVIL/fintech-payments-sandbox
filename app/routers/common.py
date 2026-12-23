@@ -6,9 +6,30 @@ from pydantic import BaseModel
 
 from app.auth import get_current_merchant
 from app.scenarios import apply_scenario
+from app.schemas import ErrorResponse
 
 # Every merchant-facing router shares these: API key auth + rate limit, then fault-injection scenarios.
 merchant_dependencies = [Depends(get_current_merchant), Depends(apply_scenario)]
+
+
+def error_responses(*codes: int) -> dict[int | str, dict[str, Any]]:
+    """Documents the error envelope for the given status codes, so the OpenAPI document matches what the API
+    sends (FastAPI's default 422 shape is not ours) and conformance fuzzers can check every response."""
+    descriptions = {
+        400: "Malformed request",
+        401: "Missing or invalid API key",
+        404: "The object does not exist or belongs to another merchant",
+        409: "Conflict with the current state (duplicate, idempotency key reuse)",
+        413: "Request body too large",
+        422: "Validation or business-rule failure",
+        429: "Rate limit or authentication-failure throttle exceeded",
+        500: "Forced through X-Sandbox-Scenario: server_error",
+    }
+    return {code: {"model": ErrorResponse, "description": descriptions[code]} for code in codes}
+
+
+MERCHANT_ERRORS = error_responses(401, 404, 409, 413, 422, 429, 500)
+ADMIN_ERRORS = error_responses(401, 404, 409, 413, 422, 429)
 
 
 class Pagination:

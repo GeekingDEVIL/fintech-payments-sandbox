@@ -1,4 +1,4 @@
-from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, Query, Request, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -6,11 +6,13 @@ from app.auth import get_current_merchant
 from app.database import get_db
 from app.idempotency import IdempotencyGuard
 from app.models import Deposit, Merchant
-from app.routers.common import Pagination, envelope, merchant_dependencies, page
+from app.routers.common import MERCHANT_ERRORS, Pagination, envelope, merchant_dependencies, page
 from app.schemas import DepositCreate, DepositOut, Envelope, Page
 from app.services import deposits, webhooks
 
-router = APIRouter(prefix="/v1/deposits", tags=["deposits"], dependencies=merchant_dependencies)
+router = APIRouter(
+    prefix="/v1/deposits", tags=["deposits"], dependencies=merchant_dependencies, responses=MERCHANT_ERRORS
+)
 
 
 @router.post(
@@ -23,6 +25,12 @@ def create_deposit(
     payload: DepositCreate,
     request: Request,
     background: BackgroundTasks,
+    idempotency_key: str | None = Header(
+        default=None,
+        alias="Idempotency-Key",
+        description="Optional: replays return the stored response.",
+        max_length=255,
+    ),
     merchant: Merchant = Depends(get_current_merchant),
     db: Session = Depends(get_db),
 ):

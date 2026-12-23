@@ -37,6 +37,19 @@ class Envelope[T](ApiModel):
     data: T
 
 
+class ErrorDetail(ApiModel):
+    code: str
+    message: str
+    details: Any = None
+    request_id: str | None = None
+
+
+class ErrorResponse(ApiModel):
+    """The one shape every non-2xx response has."""
+
+    error: ErrorDetail
+
+
 class PageMeta(ApiModel):
     limit: int
     offset: int

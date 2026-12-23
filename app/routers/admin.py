@@ -7,10 +7,12 @@ from app.database import get_db
 from app.errors import Conflict, NotFound
 from app.ids import new_api_key, new_id
 from app.models import Merchant
-from app.routers.common import Pagination, envelope, page
+from app.routers.common import ADMIN_ERRORS, Pagination, envelope, page
 from app.schemas import Envelope, MerchantCreate, MerchantOut, MerchantWithKey, Page
 
-router = APIRouter(prefix="/v1/admin", tags=["admin"], dependencies=[Depends(require_admin)])
+router = APIRouter(
+    prefix="/v1/admin", tags=["admin"], dependencies=[Depends(require_admin)], responses=ADMIN_ERRORS
+)
 
 
 @router.post(

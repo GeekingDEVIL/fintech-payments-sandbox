@@ -7,11 +7,13 @@ from app.database import get_db
 from app.errors import Conflict
 from app.ids import new_id
 from app.models import Merchant, Wallet
-from app.routers.common import Pagination, envelope, merchant_dependencies, page
+from app.routers.common import MERCHANT_ERRORS, Pagination, envelope, merchant_dependencies, page
 from app.schemas import Envelope, MerchantOut, Page, WalletCreate, WalletOut
 from app.services import ledger
 
-router = APIRouter(prefix="/v1", tags=["wallets"], dependencies=merchant_dependencies)
+router = APIRouter(
+    prefix="/v1", tags=["wallets"], dependencies=merchant_dependencies, responses=MERCHANT_ERRORS
+)
 
 
 @router.get(
