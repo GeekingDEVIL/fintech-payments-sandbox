@@ -158,9 +158,14 @@ def test_spec_marks_idempotency_key_required_on_payouts(client: TestClient) -> N
         p for p in spec["paths"]["/v1/payouts"]["post"]["parameters"] if p["name"] == "Idempotency-Key"
     )
     assert header["required"] is True
+    assert header["schema"] == {"type": "string", "minLength": 1, "maxLength": 120}
     header = next(
         p for p in spec["paths"]["/v1/deposits"]["post"]["parameters"] if p["name"] == "Idempotency-Key"
     )
     assert header.get("required", False) is False
+    assert header["schema"]["maxLength"] == 120
+    # the guard, not FastAPI, enforces those rules, so the error codes are the documented ones
+    r = client.post("/v1/payouts", headers={"X-API-Key": "k", "Idempotency-Key": "x" * 121}, json={})
+    assert r.status_code in (400, 401)
     assert any(t["name"] == "admin" and t.get("description") for t in spec["tags"])  # tag docs survive
     assert spec["info"]["title"] == "Fintech Payments Sandbox"

@@ -112,13 +112,15 @@ def create_app() -> FastAPI:
     original_openapi = app.openapi
 
     def openapi() -> dict[str, Any]:
-        # The idempotency guard, not FastAPI, enforces the header on payouts, so the error keeps its contract
-        # code (idempotency_key_required); the document still has to say the header is required.
+        # The idempotency guard, not FastAPI, validates the header (presence on payouts, 1..120 characters),
+        # so the 400s keep their contract codes; the document still has to state those rules.
         if app.openapi_schema is None:
             schema = original_openapi()
-            for parameter in schema["paths"]["/v1/payouts"]["post"]["parameters"]:
-                if parameter["name"] == "Idempotency-Key":
-                    parameter["required"] = True
+            for path, required in (("/v1/payouts", True), ("/v1/deposits", False)):
+                for parameter in schema["paths"][path]["post"]["parameters"]:
+                    if parameter["name"] == "Idempotency-Key":
+                        parameter["required"] = required
+                        parameter["schema"] = {"type": "string", "minLength": 1, "maxLength": 120}
         return app.openapi_schema or {}
 
     app.openapi = openapi  # type: ignore[method-assign]
