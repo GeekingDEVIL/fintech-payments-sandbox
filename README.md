@@ -51,7 +51,6 @@ tests), so every edge case a payments QA engineer cares about is available on de
 - [Design decisions](#design-decisions)
 - [Projects that test this sandbox](#projects-that-test-this-sandbox)
 - [Author](#author)
-- [Part of the QA engineering portfolio](#part-of-the-qa-engineering-portfolio)
 - [License](#license)
 
 ## Features
@@ -225,6 +224,7 @@ Pagination: `?limit=&offset=` → `{"data": [...], "meta": {"limit", "offset", "
 ```python
 import hashlib, hmac, time
 
+
 def verify(secret: str, header: str, body: bytes, tolerance: int = 300) -> bool:
     parts = dict(p.split("=", 1) for p in header.split(","))
     ts, provided = int(parts["t"]), parts["v1"]
@@ -309,30 +309,6 @@ Four-plus years owning end-to-end quality for fintech and crypto payment platfor
 product, a crypto and NFT marketplace), five-plus in tech: UI, API, mobile and webhook automation with Playwright,
 Selenium, Appium and Rest Assured, the CI pipelines and reports around them, and lately LLM safety evaluation. This
 portfolio is how I work: every suite targets a real system, finds real defects, and ships with its pipeline and its report.
-
-## Part of the QA engineering portfolio
-
-Fifteen repositories, one system under test, one way of working. Each suite is built to find real defects and ships with its pipeline and its report.
-
-| Area | Repository | What it shows |
-| --- | --- | --- |
-| UI & BDD | [hrm-hybrid-test-framework](https://github.com/GeekingDEVIL/hrm-hybrid-test-framework) | Selenium 4 + Rest Assured + Cucumber/TestNG hybrid suite on OrangeHRM, Allure with history in CI |
-| UI & BDD | [hrm-playwright-bdd-framework](https://github.com/GeekingDEVIL/hrm-playwright-bdd-framework) | Playwright + TypeScript + Cucumber BDD suite: UI, API and hybrid flows, traces on failure |
-| UI & BDD | [mobile-appium-framework](https://github.com/GeekingDEVIL/mobile-appium-framework) | One screen model, two drivers: Android emulator, iOS simulator and device farms from one suite |
-| UI & BDD | [selenium-grid-k8s-pipeline](https://github.com/GeekingDEVIL/selenium-grid-k8s-pipeline) | Selenium Grid on Kubernetes, nodes from zero with KEDA, timing-balanced shards, merged Allure |
-| UI & BDD | [accessibility-visual-regression](https://github.com/GeekingDEVIL/accessibility-visual-regression) | axe + keyboard + ARIA + visual baselines, every check paired with a broken twin that must fail |
-| System under test | **fintech-payments-sandbox** (this repo) | Payments backend built to be tested: ledger, idempotency keys, signed webhooks, fault injection |
-| API & integration | [payments-api-automation](https://github.com/GeekingDEVIL/payments-api-automation) | 143 pytest tests, in-process webhook receiver, contract checks against the live OpenAPI document |
-| API & integration | [contract-testing-pact](https://github.com/GeekingDEVIL/contract-testing-pact) | Consumer-driven contracts with Pact, a broker and can-i-deploy in CI, WireMock for the vendor |
-| API & integration | [webhook-testing-toolkit](https://github.com/GeekingDEVIL/webhook-testing-toolkit) | TypeScript library + CLI that tests both sides of a webhook: Stripe, GitHub and Standard Webhooks signatures |
-| API & integration | [api-security-testing](https://github.com/GeekingDEVIL/api-security-testing) | OWASP API Top 10 checks against a hardened target and a vulnerable twin, Schemathesis fuzzing |
-| Performance & data | [k6-performance-testing](https://github.com/GeekingDEVIL/k6-performance-testing) | Seven workload models, SLOs as thresholds, baseline regression gate, Grafana dashboard |
-| Performance & data | [database-testing-testcontainers](https://github.com/GeekingDEVIL/database-testing-testcontainers) | PostgreSQL ledger tests on three majors: migrations, constraints, races, query plans, reconciliation |
-| AI quality | [llm-eval-harness](https://github.com/GeekingDEVIL/llm-eval-harness) | 61-case safety and accuracy eval with a regression gate, run offline in CI with fake personas |
-| Process & tooling | [qa-engineering-playbook](https://github.com/GeekingDEVIL/qa-engineering-playbook) | Strategy, risk-based plan, traceability, bug reports and metrics, generated from one CSV source |
-| Process & tooling | [test-automation-toolkit](https://github.com/GeekingDEVIL/test-automation-toolkit) | The same test helpers in TypeScript and Python, held equal by a golden parity file |
-
-All repositories: <https://github.com/GeekingDEVIL?tab=repositories>
 
 ## License
 
